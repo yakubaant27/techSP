@@ -1,0 +1,8 @@
+from google.protobuf import descriptor_pool as _descriptor_pool
+from google.protobuf.internal import builder as _builder
+from google.protobuf import symbol_database as _symbol_database
+
+_sym_db = _symbol_database.Default()
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x15recommendations.proto\x12\x1bbandwave.recommendations.v1"E\n\rGenreAffinity\x12\x10\n\x08genre_id\x18\x01 \x01(\x03\x12\x12\n\ngenre_name\x18\x02 \x01(\t\x12\x0e\n\x06weight\x18\x03 \x01(\x01"]\n\x0eCandidateTrack\x12\x10\n\x08track_id\x18\x01 \x01(\x03\x12\x11\n\tgenre_ids\x18\x02 \x03(\x03\x12\x12\n\nplay_count\x18\x03 \x01(\x03\x12\x12\n\nlike_count\x18\x04 \x01(\x03"\xe9\x01\n\x15RecommendationRequest\x12\x0f\n\x07user_id\x18\x01 \x01(\x03\x12?\n\x0bpreferences\x18\x02 \x03(\x0b2*.bandwave.recommendations.v1.GenreAffinity\x12?\n\ncandidates\x18\x03 \x03(\x0b2+.bandwave.recommendations.v1.CandidateTrack\x12\x1a\n\x12excluded_track_ids\x18\x04 \x03(\x03\x12\r\n\x05limit\x18\x05 \x01(\x05\x12\x12\n\nrequest_id\x18\x06 \x01(\t"C\n\x10RecommendedTrack\x12\x10\n\x08track_id\x18\x01 \x01(\x03\x12\r\n\x05score\x18\x02 \x01(\x01\x12\x0e\n\x06reason\x18\x03 \x01(\t"W\n\x16RecommendationResponse\x12=\n\x06tracks\x18\x01 \x03(\x0b2-.bandwave.recommendations.v1.RecommendedTrack2\x8d\x01\n\x15RecommendationService\x12t\n\tRecommend\x122.bandwave.recommendations.v1.RecommendationRequest\x1a3.bandwave.recommendations.v1.RecommendationResponseb\x06proto3')
+_builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, globals())
+_builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, "app.grpc_generated.recommendations_pb2", globals())

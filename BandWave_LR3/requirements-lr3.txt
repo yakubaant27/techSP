@@ -1,0 +1,4 @@
+-r requirements-lr2.txt
+grpcio>=1.60.0
+protobuf>=5.0.0
+grpcio-tools>=1.60.0

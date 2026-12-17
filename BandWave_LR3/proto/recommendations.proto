@@ -1,0 +1,39 @@
+syntax = "proto3";
+package bandwave.recommendations.v1;
+
+service RecommendationService {
+
+  rpc Recommend(RecommendationRequest) returns (RecommendationResponse);
+}
+
+message GenreAffinity {
+  int64 genre_id = 1;
+  string genre_name = 2;
+  double weight = 3;
+}
+
+message CandidateTrack {
+  int64 track_id = 1;
+  repeated int64 genre_ids = 2;
+  int64 play_count = 3;
+  int64 like_count = 4;
+}
+
+message RecommendationRequest {
+  int64 user_id = 1;
+  repeated GenreAffinity preferences = 2;
+  repeated CandidateTrack candidates = 3;
+  repeated int64 excluded_track_ids = 4;
+  int32 limit = 5;
+  string request_id = 6;
+}
+
+message RecommendedTrack {
+  int64 track_id = 1;
+  double score = 2;
+  string reason = 3;
+}
+
+message RecommendationResponse {
+  repeated RecommendedTrack tracks = 1;
+}
