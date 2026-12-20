@@ -1,0 +1,112 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${DB_USER:-bandwave}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-bandwave_db_password}
+      POSTGRES_DB: ${DB_NAME:-bandwave_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    networks: [bandwave]
+
+  rabbitmq:
+    image: rabbitmq:4
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-bandwave}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-bandwave_mq_password}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 15s
+    networks: [bandwave]
+
+  grpc:
+    build: .
+    image: bandwave-lr5:local
+    command: ["python", "-m", "app.recommendation_service.server"]
+    environment:
+      GRPC_BIND: 0.0.0.0:50051
+    healthcheck:
+      test: ["CMD", "python", "-c", "import grpc; c=grpc.insecure_channel('127.0.0.1:50051'); grpc.channel_ready_future(c).result(timeout=3); c.close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks: [bandwave]
+
+  api:
+    build: .
+    image: bandwave-lr5:local
+    command: ["sh", "-c", "python -m app.api.init_db && exec uvicorn app.api.main:app --host 0.0.0.0 --port 8000"]
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-bandwave}
+      DB_PASSWORD: ${DB_PASSWORD:-bandwave_db_password}
+      DB_NAME: ${DB_NAME:-bandwave_db}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-bandwave-lr5-local-demo-key-change-me-123456}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-60}
+      GRPC_TARGET: grpc:50051
+      GRPC_TIMEOUT_SECONDS: ${GRPC_TIMEOUT_SECONDS:-3}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-bandwave}:${RABBITMQ_PASSWORD:-bandwave_mq_password}@rabbitmq:5672/
+    depends_on:
+      postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      grpc: {condition: service_healthy}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks: [bandwave]
+
+  notification:
+    build: .
+    image: bandwave-lr5:local
+    command: ["uvicorn", "app.notification_service.main:app", "--host", "0.0.0.0", "--port", "8001"]
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-bandwave}
+      DB_PASSWORD: ${DB_PASSWORD:-bandwave_db_password}
+      DB_NAME: ${DB_NAME:-bandwave_db}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-bandwave-lr5-local-demo-key-change-me-123456}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-bandwave}:${RABBITMQ_PASSWORD:-bandwave_mq_password}@rabbitmq:5672/
+    depends_on:
+      api: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    ports:
+      - "127.0.0.1:${NOTIFICATION_PORT:-8001}:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks: [bandwave]
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "${NGINX_PORT:-8080}:8080"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./static:/var/www/bandwave/static:ro
+    depends_on:
+      api: {condition: service_healthy}
+      notification: {condition: service_healthy}
+    networks: [bandwave]
+
+volumes:
+  postgres_data:
+
+networks:
+  bandwave:
+    driver: bridge
